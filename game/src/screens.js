@@ -6,7 +6,7 @@ import { BLESSINGS, blessCardAt, blessCardRect, blessingByKey } from './blessing
 import { MEDALS } from './medals.js';
 import { BESTIARY, ROSTER } from './foes.js';
 import { BOSSES } from './boss.js';
-import { SHAPES } from './art.js';
+import { drawFoe } from './art.js';
 import { FONT_TITLE, bellIcon, card, fmt, ink, stamp } from './hud.js';
 
 const MID = VIEW.width / 2;
@@ -47,20 +47,20 @@ export function drawTitle(ctx, scores, time) {
   ink(ctx, 'ONE RULE: NO GUN. CLICK TO RING THE BELL.', MID, 228, 32, COLORS.light, 'center', 800);
   ink(ctx, 'Every bolt inside the ring flies back at your cursor. Click late for a gold PERFECT.', MID, 254, 19, '#d8fbff', 'center', 700);
 
-  card(ctx, 40, 280, 880, 196, `THE HOLLOW CHOIR · ${BESTIARY.length} FOES, EACH WITH A TELL · GILDED ELITES FROM WAVE 11 · ${BESTIARY.length * 2 + 1} KINDS`, COLORS.threat);
+  card(ctx, 40, 280, 880, 196, `THE HOLLOW CHOIR · ${BESTIARY.length * 2 + 1} KINDS: ${BESTIARY.length} FOES + ${BESTIARY.length} GILDED ELITES + SHARDS · EACH WITH A TELL`, COLORS.threat);
+  // Each foe beside its gilded twin (from wave 11: one more hit, a quicker song, double points).
   BESTIARY.forEach((type, i) => {
     const col = i % 4;
     const row = Math.floor(i / 4);
-    const x = 76 + col * 218;
+    const x = 68 + col * 218;
     const y = 340 + row * 76;
-    ctx.save();
-    ctx.translate(x, y + 4);
-    ctx.scale(1.2, 1.2);
-    SHAPES[type](ctx, { r: ROSTER[type].r, charge: 0, spin: time + i, facing: -0.4 });
-    ctx.restore();
-    ink(ctx, ROSTER[type].name, x + 44, y - 4, 22, COLORS.ink, 'left', 800);
-    ink(ctx, `${ROSTER[type].points} pts`, x + 44, y + 16, 15, COLORS.goldDeep, 'left', 800);
-    ink(ctx, ROSTER[type].tell, x + 44, y + 33, 13, COLORS.dim, 'left', 600);
+    const r = ROSTER[type].r;
+    drawFoe(ctx, { x, y: y + 2, type, r, charge: 0, spin: time + i, facing: -0.4, flash: 0, maxHp: 1 });
+    drawFoe(ctx, { x: x + 46, y: y + 2, type, r: r * 0.85, charge: 0, spin: time + i, facing: -0.4, flash: 0, maxHp: 1, elite: true });
+    const tell = ROSTER[type].tell.length > 26 ? `${ROSTER[type].tell.slice(0, 25)}…` : ROSTER[type].tell;
+    ink(ctx, ROSTER[type].name, x + 82, y - 4, 21, COLORS.ink, 'left', 800);
+    ink(ctx, `${ROSTER[type].points} · gilded ${ROSTER[type].points * 2}`, x + 82, y + 15, 14, COLORS.goldDeep, 'left', 800);
+    ink(ctx, tell, x + 82, y + 32, 12, COLORS.dim, 'left', 600);
   });
 
   ctx.fillStyle = COLORS.threat;
