@@ -59,7 +59,7 @@ export const WAVES = {
   /** A boss holds every fifth wave. */
   bossEvery: 5,
   /** The night's length; past it the Encore runs on with no end. */
-  total: 40,
+  total: 100,
   /** Seconds of breathing room and the wave banner between waves. */
   intermission: 2.4,
   /** How much faster every bolt flies per wave after the first. */

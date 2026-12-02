@@ -1,7 +1,7 @@
 // The escalation: fifteen scripted waves that bring in one new foe at a time, a boss every fifth,
 // then an endless Encore where the mix grows and every bolt flies faster.
 import { WAVES } from './config.js';
-import { BESTIARY, ROSTER, makeFoe } from './foes.js';
+import { BESTIARY, ROSTER, eliteChance, makeFoe } from './foes.js';
 import { spawnBoss } from './boss.js';
 
 /** Waves 1 to 15, as lists of foes. A boss wave is the string 'boss'. */
@@ -27,7 +27,7 @@ const SCRIPT = [
 export function waveTitle(wave) {
   if (wave % WAVES.bossEvery === 0) return 'BOSS';
   if (wave > WAVES.total) return `ENCORE — bolts ${Math.round(Math.min(WAVES.speedMax, 1 + WAVES.speedPerWave * (wave - 1)) * 100)}% speed`;
-  if (wave > SCRIPT.length) return `THE FULL CHOIR — bolts ${Math.round((1 + WAVES.speedPerWave * (wave - 1)) * 100)}% speed`;
+  if (wave > SCRIPT.length) return `THE FULL CHOIR — bolts ${Math.round(Math.min(WAVES.speedMax, 1 + WAVES.speedPerWave * (wave - 1)) * 100)}% · ${Math.round(eliteChance(wave) * 100)}% gilded`;
   const fresh = BESTIARY.find((type) => ROSTER[type].wave === wave);
   return fresh ? `NEW: ${ROSTER[fresh].name.toUpperCase()} — ${ROSTER[fresh].tell}` : 'THE CHOIR GATHERS';
 }
@@ -67,7 +67,7 @@ export function updateWave(world, dt) {
   while (world.queue.length > 0 && world.queue[0].at <= world.waveTime) {
     const next = world.queue.shift();
     if (next.boss) spawnBoss(world, world.wave);
-    else makeFoe(world, next.type, next.angle);
+    else makeFoe(world, next.type, next.angle, { elite: world.rng() < eliteChance(world.wave) });
   }
   return world.queue.length === 0 && world.foes.every((foe) => !foe.alive);
 }

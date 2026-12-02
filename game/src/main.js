@@ -1,8 +1,8 @@
 // Boot and loop: a fixed 120 Hz simulation under a display-rate renderer. Title, play and game over
 // are one world in three modes; R from anywhere starts a fresh run on the very next step.
+import { beginRun, createWorld, stepWorld } from './world.js';
 import { STEP, VIEW } from './config.js';
 import { createInput } from './input.js';
-import { beginRun, createWorld, stepWorld } from './world.js';
 import { absorbEvents, createFx, updateFx } from './fx.js';
 import { drawFrame } from './render.js';
 import { playEvents, toggleMute, wakeAudio } from './audio.js';
@@ -59,7 +59,8 @@ if (params.has('shot')) {
       while (acc >= STEP) {
         acc -= STEP;
         input.readMove();
-        stepWorld(view.world, { moveX: input.moveX, moveY: input.moveY, aimX: input.aimX, aimY: input.aimY, parry: input.parryTapped() });
+        const choose = ['Digit1', 'Digit2', 'Digit3'].findIndex((code) => input.tapped(code));
+        stepWorld(view.world, { moveX: input.moveX, moveY: input.moveY, aimX: input.aimX, aimY: input.aimY, parry: input.parryTapped(), choose: choose >= 0 ? choose : undefined });
         input.endStep();
         const events = view.world.events;
         if (events.length) {

@@ -8,6 +8,10 @@ import { beginRun, createWorld, stepWorld } from './world.js';
 import { absorbEvents, createFx, updateFx } from './fx.js';
 import { recordScore, loadScores } from './records.js';
 import { hitsMirrorFace } from './foes.js';
+import { perfectRadius, ringRadius } from './parry.js';
+
+const PILOT_TASTE = ['split', 'homing', 'ear', 'canticle', 'long', 'wide', 'bronze', 'pierce', 'wind', 'patience', 'clapper', 'sanctuary'];
+const pilotBlessing = (offer) => offer.indexOf([...offer].sort((a, b) => PILOT_TASTE.indexOf(a) - PILOT_TASTE.indexOf(b))[0]);
 
 /** The pilot's choice for one step. `skill` is the share of bolts it parries at the perfect line. */
 export function autopilot(world, skill, rng, miss = 0) {
@@ -47,7 +51,7 @@ export function autopilot(world, skill, rng, miss = 0) {
     // (a human slip, `miss` of the time) not see it at all.
     if (bolt.pilot === undefined) bolt.pilot = rng() < miss ? 'miss' : rng() < skill ? 'perfect' : 'safe';
     if (bolt.pilot === 'miss') continue;
-    const line = bolt.pilot === 'perfect' ? PARRY.perfectRadius + bolt.r - 3 : PARRY.radius + bolt.r - 4;
+    const line = bolt.pilot === 'perfect' ? perfectRadius(world) + bolt.r - 3 : ringRadius(world) + bolt.r - 4;
     if (d < line && world.parry.lock <= 0 && world.parry.open <= 0) parry = true;
   }
   // Drift toward a calm spot below the centre; slide off any Lancer's line.
@@ -66,7 +70,7 @@ export function autopilot(world, skill, rng, miss = 0) {
         my += ny * Math.sign(side || 1) * 8;
       }
       const d = Math.hypot(foe.x - p.x, foe.y - p.y);
-      if (foe.phase === 'charge' && d < PARRY.radius + foe.r - 4 && world.parry.lock <= 0 && world.parry.open <= 0) parryNow = true;
+      if (foe.phase === 'charge' && d < ringRadius(world) + foe.r - 4 && world.parry.lock <= 0 && world.parry.open <= 0) parryNow = true;
       continue;
     }
     const d = Math.hypot(foe.x - p.x, foe.y - p.y);
@@ -82,6 +86,8 @@ export function autopilot(world, skill, rng, miss = 0) {
     aimX: target ? target.x : ARENA.x,
     aimY: target ? target.y : ARENA.y - 100,
     parry: parry || parryNow,
+    // After a boss the pilot keeps the blessing it likes best of the three on offer.
+    choose: world.phase === 'bless' ? pilotBlessing(world.offer) : undefined,
   };
 }
 
@@ -109,7 +115,7 @@ function play(view, skill, until, limit, rng, miss = 0) {
 const SCENES = {
   /** Mid-run, wave 12 or later: a crowded window, a tell on screen, a stamp just landed. */
   play(view, rng) {
-    play(view, 0.9, (w) => w.wave >= 12 && w.phase === 'fight' && w.waveTime > 4, 1200, rng);
+    play(view, 0.9, (w) => w.wave >= 41 && w.phase === 'fight' && w.waveTime > 4, 1500, rng);
     const busy = (w, fx) => {
       const threats = w.bolts.filter((b) => !b.friendly).length;
       const mine = w.bolts.filter((b) => b.friendly).length;
@@ -124,9 +130,13 @@ const SCENES = {
     play(view, 0.95, (w) => w.wave >= 10 && w.boss && w.boss.hp < w.boss.maxHp * 0.7, 1200, rng);
     play(view, 0.95, (w) => w.bolts.filter((b) => !b.friendly).length > 30 && w.bolts.some((b) => b.friendly), 20, rng);
   },
+  /** The second boss has just fallen: three blessings on offer, one already kept. */
+  bless(view, rng) {
+    play(view, 0.95, (w) => w.phase === 'bless' && w.wave >= 10, 1500, rng);
+  },
   /** A run that ends: a weaker pilot, and the game over it reaches. */
   over(view, rng) {
-    play(view, 0.45, (w) => w.mode === 'over', 2000, rng, 0.035);
+    play(view, 0.85, (w) => w.mode === 'over', 2000, rng, 0.012);
   },
   title(view) {
     view.world.mode = 'title';

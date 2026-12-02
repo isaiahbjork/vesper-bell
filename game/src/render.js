@@ -1,11 +1,11 @@
 // Draws one frame in layers: the window, the tells, the choir, the bolts, the bell and its ring,
 // the effects, the HUD, and the title or game over on top.
-import { COLORS, VIEW } from './config.js';
+import { ARENA, COLORS, VIEW } from './config.js';
 import { drawStage } from './stage.js';
 import { drawAim, drawBell, drawBolt, drawFoe, drawParryRing, drawTell } from './art.js';
 import { drawBoss } from './bossart.js';
 import { FONT_NUM, drawHud, ink, nearestThreat, text } from './hud.js';
-import { drawGameOver, drawTitle } from './screens.js';
+import { drawBlessingChoice, drawGameOver, drawTitle } from './screens.js';
 
 function drawWords(ctx, fx) {
   for (const w of fx.words) {
@@ -52,7 +52,8 @@ function threatTag(ctx, world) {
   const label = `NEAREST · ${threat.t.toFixed(1)} s`;
   ctx.font = `800 14px ${FONT_NUM}`;
   const w = ctx.measureText(label).width + 12;
-  const x = threat.x + 16;
+  // Pinned to the right of the threat, or to its left when that would leave the window.
+  const x = threat.x + 16 + w > ARENA.x + ARENA.radius ? threat.x - 16 - w : threat.x + 16;
   const y = threat.y - 24;
   ctx.fillStyle = COLORS.threat;
   ctx.fillRect(x, y, w, 19);
@@ -61,7 +62,7 @@ function threatTag(ctx, world) {
   ctx.strokeRect(x, y, w, 19);
   ctx.beginPath();
   ctx.moveTo(x, y + 19);
-  ctx.lineTo(threat.x + 6, threat.y - 6);
+  ctx.lineTo(threat.x + (x < threat.x ? -6 : 6), threat.y - 6);
   ctx.stroke();
   ink(ctx, label, x + 6, y + 15, 14, COLORS.light, 'left', 800);
 }
@@ -88,6 +89,7 @@ export function drawFrame(ctx, view) {
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   }
   drawHud(ctx, world, fx, scores[0]?.score ?? 0, time);
+  if (world.mode === 'play' && world.phase === 'bless') drawBlessingChoice(ctx, world, time);
   if (world.mode === 'title') drawTitle(ctx, scores, time);
   if (world.mode === 'over') drawGameOver(ctx, world, scores, rank);
 }

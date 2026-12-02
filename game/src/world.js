@@ -1,13 +1,15 @@
 // The game state and one fixed step of it: the bell moves, the parry answers, the choir sings,
 // returned bolts strike, grazes pay, a hit costs a life and names what took it.
-import { ARENA, PLAYER, SCORE, STEP, WAVES } from './config.js';
-import { makeRng } from './rng.js';
+import { blessCardAt, createMods, offerBlessings, takeBlessing } from './blessings.js';
+import { checkMedals } from './medals.js';
 import { createParry, updateParry } from './parry.js';
-import { createScore, decayMultiplier, scoreGraze, scoreHit, scoreWaveClear } from './scoring.js';
-import { ROSTER, hitsMirrorFace, updateFoes } from './foes.js';
-import { strikeFoe } from './strike.js';
 import { updateBoss } from './boss.js';
 import { startWave, updateWave } from './waves.js';
+import { ROSTER, hitsMirrorFace, updateFoes } from './foes.js';
+import { createScore, decayMultiplier, scoreGraze, scoreHit, scoreWaveClear } from './scoring.js';
+import { strikeFoe } from './strike.js';
+import { ARENA, PLAYER, SCORE, STEP, WAVES } from './config.js';
+import { makeRng } from './rng.js';
 
 export function createWorld(seed, mode = 'title') {
   return {
@@ -40,6 +42,13 @@ export function createWorld(seed, mode = 'title') {
     /** The score once a second, for the game over graph. */
     trace: [],
     traceT: 0,
+    /** Blessings kept, the modifiers they add up to, the three on offer after a boss. */
+    blessings: [],
+    mods: createMods(),
+    offer: null,
+    medals: [],
+    /** Foes broken this run, by kind, for the bane medals. */
+    broken: {},
     events: [],
   };
 }
@@ -96,6 +105,30 @@ function movePlayer(world, input, dt) {
   p.invulnerable = Math.max(0, p.invulnerable - dt);
 }
 
+/** The Lodestone blessing: a returned bolt bends toward the nearest foe ahead of it. */
+function steer(world, bolt, dt) {
+  let best = null;
+  let bestD = 260;
+  for (const foe of world.foes) {
+    if (!foe.alive) continue;
+    const dx = foe.x - bolt.x;
+    const dy = foe.y - bolt.y;
+    const d = Math.hypot(dx, dy);
+    if (d < bestD && dx * bolt.vx + dy * bolt.vy > 0) {
+      bestD = d;
+      best = foe;
+    }
+  }
+  if (!best) return;
+  const speed = Math.hypot(bolt.vx, bolt.vy);
+  const want = Math.atan2(best.y - bolt.y, best.x - bolt.x);
+  const have = Math.atan2(bolt.vy, bolt.vx);
+  const turn = Math.atan2(Math.sin(want - have), Math.cos(want - have));
+  const a = have + Math.max(-1, Math.min(1, turn)) * world.mods.homing * dt;
+  bolt.vx = Math.cos(a) * speed;
+  bolt.vy = Math.sin(a) * speed;
+}
+
 function moveBolts(world, dt) {
   const p = world.player;
   let nearest = null;
@@ -108,6 +141,7 @@ function moveBolts(world, dt) {
     if (bolt.friendly && bolt.trail) {
       bolt.trail.push(bolt.x, bolt.y);
       if (bolt.trail.length > 28) bolt.trail.splice(0, 2);
+      if (world.mods.homing > 0) steer(world, bolt, dt);
     }
     if (Math.hypot(bolt.x - ARENA.x, bolt.y - ARENA.y) > ARENA.radius + 14 || bolt.age > 9) {
       bolt.dead = true;
@@ -145,7 +179,7 @@ function moveBolts(world, dt) {
       bolt.dead = true;
       loseLife(world, bolt.cause);
       if (world.mode !== 'play') return;
-    } else if (!bolt.grazed && d < SCORE.grazeRadius) {
+    } else if (!bolt.grazed && d < SCORE.grazeRadius + world.mods.graze) {
       bolt.grazed = true;
       scoreGraze(world, bolt.x, bolt.y);
     }
@@ -180,6 +214,18 @@ export function stepWorld(world, input) {
   world.aimX = input.aimX;
   world.aimY = input.aimY;
   movePlayer(world, input, dt);
+  if (world.phase === 'bless') {
+    // The choir waits while you choose: a number key, or a click on a card.
+    const pick = input.choose ?? (input.parry ? blessCardAt(world.aimX, world.aimY) : -1);
+    if (pick >= 0 && pick < world.offer.length) {
+      takeBlessing(world, world.offer[pick]);
+      world.offer = null;
+      world.phase = 'fight';
+      startWave(world, world.wave + 1);
+    }
+    checkMedals(world);
+    return;
+  }
   updateParry(world, input.parry, dt);
   updateFoes(world, dt);
   updateBoss(world, dt);
@@ -199,8 +245,16 @@ export function stepWorld(world, input) {
   } else {
     world.phaseT -= dt;
     if (world.phaseT <= 0) {
-      world.phase = 'fight';
-      startWave(world, world.wave + 1);
+      if (world.wave % WAVES.bossEvery === 0) {
+        // A boss falls: the window offers three blessings before the next wave.
+        world.phase = 'bless';
+        world.offer = offerBlessings(world);
+        world.events.push({ type: 'offer' });
+      } else {
+        world.phase = 'fight';
+        startWave(world, world.wave + 1);
+      }
     }
   }
+  checkMedals(world);
 }

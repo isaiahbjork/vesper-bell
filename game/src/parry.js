@@ -9,6 +9,10 @@ export function createParry() {
   return { open: 0, lock: 0, caught: 0, perfects: 0, flash: 0, whiffFlash: 0, lastWhiff: -99 };
 }
 
+/** The ring's reach and its PERFECT zone, after blessings. */
+export const ringRadius = (world) => PARRY.radius + world.mods.ring;
+export const perfectRadius = (world) => PARRY.perfectRadius + world.mods.perfect;
+
 /** Sends one enemy bolt back toward the cursor as the player's own. */
 function turnBolt(world, bolt, perfect) {
   const p = world.player;
@@ -25,11 +29,16 @@ function turnBolt(world, bolt, perfect) {
   bolt.vy = (dy / len) * speed;
   bolt.friendly = true;
   bolt.gilded = perfect;
-  bolt.pierce = perfect ? 3 : 0;
-  bolt.damage = perfect ? 2 : 1;
+  bolt.pierce = (perfect ? 3 : 0) + world.mods.pierce;
+  bolt.damage = (perfect ? 2 : 1) + world.mods.damage;
   bolt.chain = 0;
   bolt.age = 0;
   bolt.trail = [];
+  if (perfect && world.mods.split) {
+    // Twin Return: a gold twin peels off a few degrees to the side.
+    const a = Math.atan2(bolt.vy, bolt.vx) + 0.22;
+    world.bolts.push({ ...bolt, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, trail: [] });
+  }
   return scoreParry(world, perfect);
 }
 
@@ -42,8 +51,8 @@ function sweep(world, atClick) {
   for (const bolt of world.bolts) {
     if (bolt.friendly) continue;
     const d = Math.hypot(bolt.x - p.x, bolt.y - p.y);
-    if (d > PARRY.radius + bolt.r) continue;
-    const perfect = atClick && d <= PARRY.perfectRadius + bolt.r;
+    if (d > ringRadius(world) + bolt.r) continue;
+    const perfect = atClick && d <= perfectRadius(world) + bolt.r;
     const got = turnBolt(world, bolt, perfect);
     caught += 1;
     if (perfect) {
@@ -68,7 +77,7 @@ function riposte(world) {
   for (const foe of world.foes) {
     if (!foe.alive) continue;
     const d = Math.hypot(foe.x - p.x, foe.y - p.y);
-    if (d > PARRY.radius + foe.r) continue;
+    if (d > ringRadius(world) + foe.r) continue;
     const charging = foe.type === 'lancer' && foe.phase === 'charge';
     const hitter = { chain: 0, gilded: true };
     world.events.push({ type: 'riposte', x: foe.x, y: foe.y, text: charging ? 'RIPOSTE! LANCER BROKEN' : 'POINT BLANK!' });
@@ -89,7 +98,7 @@ export function updateParry(world, clicked, dt) {
     parry.open -= dt;
     if (parry.open <= 0) {
       if (parry.caught === 0) {
-        parry.lock = PARRY.whiffLock;
+        parry.lock = PARRY.whiffLock * world.mods.whiffLock;
         parry.whiffFlash = 0.35;
         parry.lastWhiff = world.time;
         world.scoring.whiffs += 1;
@@ -105,7 +114,7 @@ export function updateParry(world, clicked, dt) {
     if (clicked) world.events.push({ type: 'locked', x: world.player.x, y: world.player.y });
     return;
   }
-  parry.open = PARRY.window;
+  parry.open = PARRY.window + world.mods.window;
   parry.flash = 0.22;
   parry.perfects = 0;
   parry.caught = sweep(world, true) + riposte(world);

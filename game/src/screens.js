@@ -1,7 +1,9 @@
 // The title card (the one rule, the choir's codex, the bosses) and the game over tally (the final
 // score, a grade, what put the bell out, where the points came from, the run as a graph, and an
 // instant restart). Both fill the screen with big type: they must read at a glance.
-import { COLORS, VIEW, WAVES } from './config.js';
+import { ARENA, COLORS, VIEW, WAVES } from './config.js';
+import { BLESSINGS, blessCardAt, blessCardRect, blessingByKey } from './blessings.js';
+import { MEDALS } from './medals.js';
 import { BESTIARY, ROSTER } from './foes.js';
 import { BOSSES } from './boss.js';
 import { SHAPES } from './art.js';
@@ -35,7 +37,7 @@ export function drawTitle(ctx, scores, time) {
   bellIcon(ctx, MID - 372, 116, 2.6);
   bellIcon(ctx, MID + 372, 116, 2.6);
   stamp(ctx, 'VESPER BELL', MID, 140, 84, COLORS.gold, 'center', FONT_TITLE, 800);
-  ink(ctx, `A PARRY ARCADE · ${WAVES.total} WAVES · ${BESTIARY.length} FOES · ${BOSSES.length} BOSSES · ENDLESS ENCORE`, MID, 180, 26, COLORS.ink, 'center', 800);
+  ink(ctx, `${WAVES.total} WAVES · ${BESTIARY.length * 2 + 1} FOE KINDS · ${BOSSES.length} BOSSES x 3 PHASES · ${BLESSINGS.length} BLESSINGS · ${MEDALS.length} MEDALS · ENDLESS ENCORE`, MID, 180, 23, COLORS.ink, 'center', 800);
 
   ctx.fillStyle = COLORS.playerDeep;
   ctx.fillRect(40, 196, 880, 70);
@@ -45,7 +47,7 @@ export function drawTitle(ctx, scores, time) {
   ink(ctx, 'ONE RULE: NO GUN. CLICK TO RING THE BELL.', MID, 228, 32, COLORS.light, 'center', 800);
   ink(ctx, 'Every bolt inside the ring flies back at your cursor. Click late for a gold PERFECT.', MID, 254, 19, '#d8fbff', 'center', 700);
 
-  card(ctx, 40, 280, 880, 196, 'THE HOLLOW CHOIR · 8 FOES, EACH WITH A TELL', COLORS.threat);
+  card(ctx, 40, 280, 880, 196, `THE HOLLOW CHOIR · ${BESTIARY.length} FOES, EACH WITH A TELL · GILDED ELITES FROM WAVE 11 · ${BESTIARY.length * 2 + 1} KINDS`, COLORS.threat);
   BESTIARY.forEach((type, i) => {
     const col = i % 4;
     const row = Math.floor(i / 4);
@@ -64,9 +66,42 @@ export function drawTitle(ctx, scores, time) {
   ctx.fillStyle = COLORS.threat;
   ctx.fillRect(40, 486, 560, 40);
   ctx.strokeRect(40, 486, 560, 40);
-  ink(ctx, `BOSSES: ${BOSSES.map((b) => b.name.replace('THE ', '')).join(' · ')}`, 54, 514, 22, COLORS.light, 'left', 800);
+  ink(ctx, `BOSSES: ${BOSSES.map((b) => b.name.replace('THE ', '')).join(' · ')} · ${BOSSES.length * 4} ATTACKS`, 54, 514, 21, COLORS.light, 'left', 800);
   ink(ctx, `HI ${fmt(scores[0]?.score ?? 0)} · ${scores[0]?.name ?? ''}`, 910, 514, 22, COLORS.ink, 'right', 800);
   if (Math.floor(time * 2) % 2 === 0 || time < 1) stamp(ctx, 'CLICK OR ENTER TO RING · 1 CREDIT', MID, 560, 26, COLORS.gold, 'center');
+}
+
+/** After a boss: three blessing cards over the window. Keep one with 1, 2, 3 or a click. */
+export function drawBlessingChoice(ctx, world, time) {
+  if (!world.offer) return;
+  ctx.fillStyle = 'rgba(36,23,15,0.55)';
+  ctx.beginPath();
+  ctx.arc(ARENA.x, ARENA.y, ARENA.radius, 0, Math.PI * 2);
+  ctx.fill();
+  const beaten = BOSSES[(Math.floor(world.wave / 5) - 1) % BOSSES.length];
+  stamp(ctx, `${beaten.name} IS SILENCED`, ARENA.x, ARENA.y - 128, 30, COLORS.gold, 'center', FONT_TITLE, 800);
+  stamp(ctx, 'KEEP ONE BLESSING', ARENA.x, ARENA.y - 94, 24, COLORS.light, 'center');
+  const hover = blessCardAt(world.aimX, world.aimY);
+  world.offer.forEach((key, i) => {
+    const b = blessingByKey(key);
+    const r = blessCardRect(i);
+    const lift = i === hover ? -8 : 0;
+    card(ctx, r.x, r.y + lift, r.w, r.h, `${i + 1}`, i === hover ? COLORS.goldDeep : COLORS.good);
+    // A small bell-glass emblem, a different jewel for each blessing.
+    const hue = ['#6ab6ee', '#f07d9f', '#f3c04e', '#74d1a6', '#a98ff0', '#f39a63'][BLESSINGS.indexOf(b) % 6];
+    ctx.beginPath();
+    ctx.arc(r.x + r.w / 2, r.y + lift + 62, 26, 0, Math.PI * 2);
+    ctx.fillStyle = hue;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = COLORS.lead;
+    ctx.stroke();
+    bellIcon(ctx, r.x + r.w / 2, r.y + lift + 64, 1.1);
+    const words = b.name.split(' ');
+    words.forEach((w, j) => ink(ctx, w, r.x + r.w / 2, r.y + lift + 112 + j * 20, 20, COLORS.ink, 'center', 800));
+    ink(ctx, b.text, r.x + r.w / 2, r.y + lift + 160, 13, COLORS.dim, 'center', 700);
+  });
+  ink(ctx, `blessings kept ${world.blessings.length}/${BLESSINGS.length} · press 1, 2 or 3`, ARENA.x, ARENA.y + 128, 15, COLORS.light, 'center', 700);
 }
 
 /** S to D by how far the run got and how well it paid. */
@@ -180,6 +215,10 @@ export function drawGameOver(ctx, world, scores, rank) {
     ink(ctx, k, x, y, 17, COLORS.ink, 'left', 700);
     ink(ctx, String(v), x + 170, y, 19, COLORS.goldDeep, 'right', 800);
   });
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillRect(531, 488, 388, 35);
+  ink(ctx, `MEDALS ${world.medals.length}/${MEDALS.length}`, 544, 512, 21, COLORS.ink, 'left', 800);
+  ink(ctx, `BLESSINGS ${world.blessings.length}/${BLESSINGS.length}`, 906, 512, 21, COLORS.ink, 'right', 800);
 
   ctx.fillStyle = COLORS.playerDeep;
   ctx.fillRect(40, 536, 880, 30);

@@ -2,6 +2,7 @@
 // one bright facet. Threat bolts are the hottest colour on screen; your own returned bolts are
 // cyan, and gold when they came from a PERFECT.
 import { ARENA, COLORS, PARRY } from './config.js';
+import { perfectRadius, ringRadius } from './parry.js';
 
 const TAU = Math.PI * 2;
 
@@ -85,7 +86,7 @@ export function drawParryRing(ctx, world, time) {
     ctx.lineWidth = 6;
     ctx.strokeStyle = parry.perfects ? COLORS.gold : COLORS.player;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, PARRY.radius, 0, TAU);
+    ctx.arc(p.x, p.y, ringRadius(world), 0, TAU);
     ctx.stroke();
     ctx.globalAlpha = 0.18 * k + 0.08;
     ctx.fillStyle = parry.perfects ? COLORS.gold : COLORS.player;
@@ -96,7 +97,7 @@ export function drawParryRing(ctx, world, time) {
     ctx.setLineDash([6, 8]);
     ctx.globalAlpha = 0.85;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, PARRY.radius, 0, TAU * (1 - parry.lock / PARRY.whiffLock));
+    ctx.arc(p.x, p.y, ringRadius(world), 0, TAU * (1 - parry.lock / PARRY.whiffLock));
     ctx.stroke();
   } else {
     ctx.globalAlpha = 0.55;
@@ -105,13 +106,13 @@ export function drawParryRing(ctx, world, time) {
     ctx.setLineDash([4, 7]);
     ctx.lineDashOffset = -time * 20;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, PARRY.radius, 0, TAU);
+    ctx.arc(p.x, p.y, ringRadius(world), 0, TAU);
     ctx.stroke();
     ctx.setLineDash([2, 5]);
     ctx.strokeStyle = COLORS.gold;
     ctx.globalAlpha = 0.6;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, PARRY.perfectRadius, 0, TAU);
+    ctx.arc(p.x, p.y, perfectRadius(world), 0, TAU);
     ctx.stroke();
   }
   ctx.restore();
@@ -409,6 +410,32 @@ export function drawTell(ctx, foe) {
 /** Draws one ordinary foe with its tell glow and a white flash when struck. */
 export function drawFoe(ctx, foe) {
   charged(ctx, foe, TELL[foe.type]);
+  if (foe.elite) {
+    // A gilded elite wears a gold halo with a dark lead edge and three gold points.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(foe.x, foe.y, foe.r + 7, 0, TAU);
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = COLORS.lead;
+    ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = COLORS.gold;
+    ctx.stroke();
+    for (let i = -1; i <= 1; i += 1) {
+      const a = -Math.PI / 2 + i * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(foe.x + Math.cos(a - 0.12) * (foe.r + 8), foe.y + Math.sin(a - 0.12) * (foe.r + 8));
+      ctx.lineTo(foe.x + Math.cos(a) * (foe.r + 19), foe.y + Math.sin(a) * (foe.r + 19));
+      ctx.lineTo(foe.x + Math.cos(a + 0.12) * (foe.r + 8), foe.y + Math.sin(a + 0.12) * (foe.r + 8));
+      ctx.closePath();
+      ctx.fillStyle = COLORS.gold;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = COLORS.lead;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(foe.x, foe.y);
   SHAPES[foe.type](ctx, foe);

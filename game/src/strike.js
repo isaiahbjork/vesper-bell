@@ -17,6 +17,7 @@ export function strikeFoe(world, foe, damage, hitter) {
   }
   foe.alive = false;
   hitter.chain += 1;
+  if (!foe.boss) world.broken[foe.type] = (world.broken[foe.type] ?? 0) + 1;
   scoreKill(world, foe, hitter.chain, hitter.gilded);
   if (foe.type === 'splinter' && !foe.boss) splitSplinter(world, foe);
   if (foe.boss) {

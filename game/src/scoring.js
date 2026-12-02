@@ -62,7 +62,7 @@ export function scoreGraze(world, x, y) {
   const s = world.scoring;
   s.grazes += 1;
   bump(s, SCORE.grazeMultiplier);
-  award(world, SCORE.graze * s.multiplier, 'fromParries');
+  award(world, SCORE.graze * s.multiplier * world.mods.grazePay, 'fromParries');
   world.events.push({ type: 'graze', x, y });
 }
 
@@ -72,9 +72,10 @@ export function scoreKill(world, foe, chain, gilded) {
   s.kills += 1;
   s.bestChain = Math.max(s.bestChain, chain);
   const base = foe.points * (gilded ? 3 : 1) * s.multiplier;
-  const got = award(world, base, 'fromKills') + (chain > 1 ? award(world, base * (chain - 1), 'fromChains') : 0);
-  const text = foe.boss ? `${foe.boss.name} BROKEN! +${got.toLocaleString('en-US')}` : chain > 1 ? `CHAIN x${chain}! +${got.toLocaleString('en-US')}` : `+${got.toLocaleString('en-US')}`;
-  world.events.push({ type: 'kill', x: foe.x, y: foe.y, text, chain, gilded, foe: foe.type, boss: !!foe.boss });
+  const step = chain > 1 ? chain - 1 + world.mods.chain : 0;
+  const got = award(world, base, 'fromKills') + (step > 0 ? award(world, base * step, 'fromChains') : 0);
+  const text = foe.boss ? `${foe.boss.name} BROKEN! +${got.toLocaleString('en-US')}` : chain > 1 ? `CHAIN x${chain + world.mods.chain}! +${got.toLocaleString('en-US')}` : `+${got.toLocaleString('en-US')}`;
+  world.events.push({ type: 'kill', x: foe.x, y: foe.y, text, chain, gilded, foe: foe.type, boss: !!foe.boss, bossKey: foe.boss?.key, elite: !!foe.elite });
 }
 
 export function scoreHit(world) {
@@ -85,7 +86,7 @@ export function scoreHit(world) {
 export function decayMultiplier(world, dt) {
   const s = world.scoring;
   s.sinceParry += dt;
-  if (s.sinceParry > SCORE.decayDelay) s.multiplier = Math.max(1, s.multiplier - SCORE.decayPerSecond * dt);
+  if (s.sinceParry > SCORE.decayDelay + world.mods.hold) s.multiplier = Math.max(1, s.multiplier - SCORE.decayPerSecond * dt);
 }
 
 /** Wave clear bonus: a no-hit bonus and a speed bonus. Returns the lines to show. */

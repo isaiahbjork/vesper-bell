@@ -5,6 +5,9 @@
 import { ARENA, COLORS, PARRY, SCORE, VIEW, WAVES } from './config.js';
 import { BESTIARY, ROSTER } from './foes.js';
 import { SHAPES } from './art.js';
+import { BLESSINGS, blessingByKey } from './blessings.js';
+import { MEDALS } from './medals.js';
+import { bossPhase } from './boss.js';
 
 export const FONT_NUM = '"Barlow Condensed", "Arial Narrow", sans-serif';
 export const FONT_TITLE = '"Fraunces", Georgia, serif';
@@ -154,14 +157,42 @@ function riskCard(ctx, world) {
   });
 }
 
+/** What this run has kept: its blessings (one per boss) and its medals. */
 function runCard(ctx, world) {
-  const s = world.scoring;
-  card(ctx, 12, 420, 200, 104, 'THIS RUN', COLORS.ink);
-  const stats = [['PERFECTS', s.perfects], ['GRAZES', s.grazes], ['BEST CHAIN', `x${s.bestChain}`], ['FOES BROKEN', s.kills]];
-  stats.forEach(([k, v], i) => {
-    ink(ctx, k, 22, 460 + i * 19, 15, COLORS.ink, 'left', 700);
-    ink(ctx, String(v), 202, 460 + i * 19, 16, COLORS.goldDeep, 'right', 800);
+  card(ctx, 12, 420, 200, 104, `BLESSINGS ${world.blessings.length}/${BLESSINGS.length}`, COLORS.good);
+  // Newest first, a blessing kept twice shown once with its count.
+  const counts = {};
+  for (const key of world.blessings) counts[key] = (counts[key] ?? 0) + 1;
+  const kept = [...new Set([...world.blessings].reverse())].slice(0, 2).map((key) => ({ ...blessingByKey(key), name: `${blessingByKey(key).name}${counts[key] > 1 ? ` x${counts[key]}` : ''}` }));
+  if (kept.length === 0) {
+    ink(ctx, 'none yet', 22, 462, 17, COLORS.dim, 'left', 800);
+    ink(ctx, 'beat a boss, keep 1 of 3', 22, 482, 15, COLORS.dim, 'left', 600);
+  }
+  kept.forEach((b, i) => {
+    ink(ctx, b.name, 22, 460 + i * 19, 15, COLORS.good, 'left', 800);
+    ink(ctx, b.text.length > 15 ? `${b.text.slice(0, 14)}…` : b.text, 202, 460 + i * 19, 13, COLORS.dim, 'right', 600);
   });
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillRect(13, 500, 198, 23);
+  ink(ctx, `MEDALS ${world.medals.length}/${MEDALS.length}`, 22, 517, 16, COLORS.ink, 'left', 800);
+  ink(ctx, `chain best x${world.scoring.bestChain}`, 202, 517, 14, COLORS.ink, 'right', 700);
+}
+
+/** A medal just earned: a gold ribbon low over the window. */
+function medalToast(ctx, fx) {
+  const m = fx.medal;
+  if (!m) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, m.age * 6, (m.life - m.age) * 3);
+  const w = 330;
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillRect(ARENA.x - w / 2, 506, w, 40);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = COLORS.lead;
+  ctx.strokeRect(ARENA.x - w / 2, 506, w, 40);
+  ink(ctx, `MEDAL · ${m.name}`, ARENA.x, 525, 18, COLORS.ink, 'center', 800);
+  ink(ctx, m.text, ARENA.x, 541, 13, COLORS.ink, 'center', 600);
+  ctx.restore();
 }
 
 /** The threat that will reach the bell first, and how soon: a bolt closing in, a Lancer or Watcher about to strike. */
@@ -215,13 +246,16 @@ function choirCard(ctx, world, time) {
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = COLORS.lead;
     ctx.strokeRect(758, 240, 180, 14);
-    ink(ctx, `${b.hp} / ${b.maxHp}`, 938, 270, 14, COLORS.dim, 'right', 700);
-    ink(ctx, 'ATTACKS', 758, 292, 14, COLORS.dim, 'left', 700);
+    const phase = bossPhase(b);
+    ink(ctx, `PHASE ${phase}/3`, 758, 272, 17, phase === 3 ? COLORS.threat : COLORS.ink, 'left', 800);
+    ink(ctx, `${b.hp} / ${b.maxHp}`, 938, 272, 14, COLORS.dim, 'right', 700);
+    ink(ctx, 'ATTACKS', 758, 294, 14, COLORS.dim, 'left', 700);
     b.boss.attacks.forEach((attack, i) => {
       const now = i === b.attack;
-      ink(ctx, `${now ? '▶ ' : ''}${attack.name}`, 758, 314 + i * 22, 16, now ? COLORS.warn : COLORS.ink, 'left', now ? 800 : 600);
+      const locked = i === 3 && phase < 2;
+      ink(ctx, `${now ? '▶ ' : ''}${attack.name}${locked ? '  (phase 2)' : ''}`, 758, 314 + i * 20, 15, now ? COLORS.warn : locked ? COLORS.dim : COLORS.ink, 'left', now ? 800 : 600);
     });
-    ink(ctx, 'Only returned bolts hurt it.', 758, 392, 14, COLORS.dim, 'left', 600);
+    ink(ctx, 'Only returned bolts hurt it.', 758, 398, 14, COLORS.dim, 'left', 600);
     return;
   }
   card(ctx, 748, 166, 200, 244, 'ON THE BOARD', COLORS.ink);
@@ -319,4 +353,5 @@ export function drawHud(ctx, world, fx, hi, time) {
   bottomBar(ctx);
   banner(ctx, fx);
   callout(ctx, fx);
+  medalToast(ctx, fx);
 }

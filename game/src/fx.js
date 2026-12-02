@@ -3,7 +3,7 @@
 import { COLORS } from './config.js';
 
 export function createFx() {
-  return { sparks: [], words: [], rings: [], shake: 0, flash: 0, banner: null, callout: null };
+  return { sparks: [], words: [], rings: [], shake: 0, flash: 0, banner: null, callout: null, medal: null };
 }
 
 const GLASS = ['#ff3d6e', '#ffd24a', '#7ff6ff', '#b27bff', '#5dffa8', '#ff9b2f'];
@@ -52,6 +52,16 @@ export function absorbEvents(fx, events) {
         break;
       case 'chip':
         burst(fx, e.x, e.y, 4, ['#ffffff', COLORS.player], 120);
+        break;
+      case 'phase':
+        word(fx, e.x, e.y + 80, e.text, COLORS.threat, 24, 1.6);
+        fx.shake = Math.max(fx.shake, 0.3);
+        break;
+      case 'medal':
+        fx.medal = { name: e.name, text: e.text, age: 0, life: 2.4 };
+        break;
+      case 'blessing':
+        fx.banner = { title: e.name, sub: `blessing kept — ${e.text}`, age: 0, life: 2, clear: true };
         break;
       case 'riposte':
         word(fx, e.x, e.y - 30, e.text, COLORS.gold, 26, 1.3);
@@ -107,7 +117,7 @@ export function updateFx(fx, dt) {
   fx.rings = fx.rings.filter((r) => r.age < r.life);
   fx.shake = Math.max(0, fx.shake - dt);
   fx.flash = Math.max(0, fx.flash - dt);
-  for (const key of ['banner', 'callout']) {
+  for (const key of ['banner', 'callout', 'medal']) {
     if (!fx[key]) continue;
     fx[key].age += dt;
     if (fx[key].age > fx[key].life) fx[key] = null;
