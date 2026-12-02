@@ -68,8 +68,8 @@ export function makeFoe(world, type, angle, opts = {}) {
   return foe;
 }
 
-/** The chance a foe arrives gilded on `wave`: none before wave 11, then rising to one in two. */
-export const eliteChance = (wave) => Math.min(0.5, Math.max(0, (wave - 10) * 0.035));
+/** The chance a foe arrives gilded on `wave`: none before wave 11, then rising to four in five by wave 50. */
+export const eliteChance = (wave) => Math.min(0.8, Math.max(0, (wave - 10) * 0.02));
 
 /** Each kind's habit, one file apiece under foes/. */
 const BEHAVIOUR = { choirling, fanwing, rosette, lancer, mirrorkin, splinter, shard, watcher, warden };

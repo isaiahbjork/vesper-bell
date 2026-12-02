@@ -3,6 +3,7 @@
 // chain count times over. Getting hit drops the multiplier to x1. Every point is filed under where
 // it came from, for the game over tally.
 import { PLAYER, SCORE } from './config.js';
+import { ROSTER } from './foes.js';
 
 export function createScore() {
   return {
@@ -66,6 +67,12 @@ export function scoreGraze(world, x, y) {
   world.events.push({ type: 'graze', x, y });
 }
 
+/** Writes one payout into the risk ledger the HUD shows: what paid, the sum behind it, the total. */
+export function noteLedger(world, label, math, got, kind) {
+  world.ledger.push({ label, math, got, kind });
+  if (world.ledger.length > 6) world.ledger.shift();
+}
+
 /** A returned bolt killed `foe`; `chain` is how many this bolt has now killed. */
 export function scoreKill(world, foe, chain, gilded) {
   const s = world.scoring;
@@ -75,6 +82,9 @@ export function scoreKill(world, foe, chain, gilded) {
   const step = chain > 1 ? chain - 1 + world.mods.chain : 0;
   const got = award(world, base, 'fromKills') + (step > 0 ? award(world, base * step, 'fromChains') : 0);
   const text = foe.boss ? `${foe.boss.name} BROKEN! +${got.toLocaleString('en-US')}` : chain > 1 ? `CHAIN x${chain + world.mods.chain}! +${got.toLocaleString('en-US')}` : `+${got.toLocaleString('en-US')}`;
+  const name = foe.boss ? foe.boss.name.replace('THE ', '') : `${foe.elite ? 'Gilded ' : ''}${ROSTER[foe.type].name}`;
+  const math = `${name} ${foe.points}${gilded ? ' x3 gold' : ''} × x${s.multiplier.toFixed(1)}${chain > 1 ? ` × ${chain + world.mods.chain}` : ''}`;
+  noteLedger(world, foe.boss ? 'BOSS' : chain > 1 ? `CHAIN x${chain + world.mods.chain}` : gilded ? 'GOLD BOLT' : 'BREAK', math, got, chain > 1 ? 'chain' : gilded ? 'gold' : 'plain');
   world.events.push({ type: 'kill', x: foe.x, y: foe.y, text, chain, gilded, foe: foe.type, boss: !!foe.boss, bossKey: foe.boss?.key, elite: !!foe.elite });
 }
 

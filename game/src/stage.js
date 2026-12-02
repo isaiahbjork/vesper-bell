@@ -5,7 +5,17 @@ import { ARENA, COLORS, VIEW } from './config.js';
 import { makeRng } from './rng.js';
 
 const TAU = Math.PI * 2;
-const GLASS = ['#6ab6ee', '#f07d9f', '#f3c04e', '#74d1a6', '#a98ff0', '#f39a63', '#5ec8d8'];
+/**
+ * Two lights for the same window. Vespers (the default): deep evening jewels, so every bolt and
+ * foe burns bright against it. Sunlit: pale noon pastels.
+ */
+const MOODS = {
+  vespers: { glass: ['#1d4d94', '#7c1a43', '#8c6414', '#17694f', '#4a2c8c', '#8e4519', '#155f73'], lit: 1.55, deep: 0.62, streaks: 0.5, wash: 'rgba(18,10,30,0.22)' },
+  sunlit: { glass: ['#6ab6ee', '#f07d9f', '#f3c04e', '#74d1a6', '#a98ff0', '#f39a63', '#5ec8d8'], lit: 1.32, deep: 0.78, streaks: 1, wash: 'rgba(255,249,236,0.4)' },
+};
+const moodName = typeof location === 'undefined' ? 'vespers' : new URLSearchParams(location.search).get('mood') ?? 'vespers';
+const mood = MOODS[moodName] ?? MOODS.vespers;
+const GLASS = mood.glass;
 
 let cached = null;
 
@@ -83,9 +93,9 @@ function paintWindow(scale) {
       const my = cy + Math.sin(mid) * (r0 + r1) / 2;
       const span = Math.max(30, r1 - r0);
       const g = ctx.createLinearGradient(mx - span, my - span, mx + span, my + span);
-      g.addColorStop(0, shade(base, 1.32));
+      g.addColorStop(0, shade(base, mood.lit));
       g.addColorStop(0.55, shade(base, 1.0 + rng() * 0.08));
-      g.addColorStop(1, shade(base, 0.78));
+      g.addColorStop(1, shade(base, mood.deep));
       ctx.fillStyle = g;
       ctx.fill();
       // Seeds and streaks in old glass.
@@ -95,7 +105,7 @@ function paintWindow(scale) {
       for (let k = 0; k < 3; k += 1) {
         const a = rng.range(a0, a1);
         const rr = rng.range(r0, r1);
-        ctx.globalAlpha = rng.range(0.15, 0.4);
+        ctx.globalAlpha = rng.range(0.15, 0.4) * mood.streaks;
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
         ctx.lineTo(cx + Math.cos(a + 0.05) * (rr + 26), cy + Math.sin(a + 0.05) * (rr + 26));
@@ -105,8 +115,8 @@ function paintWindow(scale) {
       ctx.restore();
     }
   }
-  // A light wash keeps the panes behind the fight, then the lead goes on crisp and dark.
-  ctx.fillStyle = 'rgba(255,249,236,0.4)';
+  // A wash keeps the panes behind the fight, then the lead goes on crisp and dark.
+  ctx.fillStyle = mood.wash;
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, TAU);
   ctx.fill();

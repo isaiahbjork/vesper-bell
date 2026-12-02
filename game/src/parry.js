@@ -1,8 +1,8 @@
 // The one rule. Click and a ring opens around the bell for a split second: every enemy bolt inside
 // it turns and flies at your cursor. Clicked with the bolt almost touching you, it is a PERFECT:
 // the bolt turns gold, pierces three foes and pays triple. Click at nothing and the ring locks.
-import { PARRY } from './config.js';
-import { scoreParry } from './scoring.js';
+import { PARRY, SCORE } from './config.js';
+import { noteLedger, scoreParry } from './scoring.js';
 import { strikeFoe } from './strike.js';
 
 export function createParry() {
@@ -62,7 +62,10 @@ function sweep(world, atClick) {
   }
   world.parry.perfects += perfects;
   // One stamp per click, above the bell, however many bolts it turned gold.
-  if (perfects) world.events.push({ type: 'perfect', x: p.x, y: p.y - 44, text: `PERFECT${perfects > 1 ? ` x${perfects}` : ''}! +${paid.toLocaleString('en-US')}` });
+  if (perfects) {
+    world.events.push({ type: 'perfect', x: p.x, y: p.y - 44, text: `PERFECT${perfects > 1 ? ` x${perfects}` : ''}! +${paid.toLocaleString('en-US')}` });
+    noteLedger(world, `PERFECT${perfects > 1 ? ` x${perfects}` : ''}`, `${SCORE.perfect} × x${world.scoring.multiplier.toFixed(1)} × ${perfects} bolt${perfects > 1 ? 's' : ''}, gilded`, paid, 'gold');
+  }
   return caught;
 }
 

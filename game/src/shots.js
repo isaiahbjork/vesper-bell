@@ -10,8 +10,13 @@ import { recordScore, loadScores } from './records.js';
 import { hitsMirrorFace } from './foes.js';
 import { perfectRadius, ringRadius } from './parry.js';
 
-const PILOT_TASTE = ['split', 'homing', 'ear', 'canticle', 'long', 'wide', 'bronze', 'pierce', 'wind', 'patience', 'clapper', 'sanctuary'];
-const pilotBlessing = (offer) => offer.indexOf([...offer].sort((a, b) => PILOT_TASTE.indexOf(a) - PILOT_TASTE.indexOf(b))[0]);
+const PILOT_TASTE = ['split', 'homing', 'ear', 'canticle', 'long', 'wide', 'bronze', 'pierce', 'patience', 'clapper', 'sanctuary', 'wind'];
+/** The pilot takes what it has least of, its taste breaking ties. */
+const pilotBlessing = (offer, kept) => {
+  const held = (key) => kept.filter((k) => k === key).length;
+  const best = [...offer].sort((a, b) => held(a) - held(b) || PILOT_TASTE.indexOf(a) - PILOT_TASTE.indexOf(b))[0];
+  return offer.indexOf(best);
+};
 
 /** The pilot's choice for one step. `skill` is the share of bolts it parries at the perfect line. */
 export function autopilot(world, skill, rng, miss = 0) {
@@ -87,7 +92,7 @@ export function autopilot(world, skill, rng, miss = 0) {
     aimY: target ? target.y : ARENA.y - 100,
     parry: parry || parryNow,
     // After a boss the pilot keeps the blessing it likes best of the three on offer.
-    choose: world.phase === 'bless' ? pilotBlessing(world.offer) : undefined,
+    choose: world.phase === "bless" ? pilotBlessing(world.offer, world.blessings) : undefined,
   };
 }
 
@@ -115,7 +120,7 @@ function play(view, skill, until, limit, rng, miss = 0) {
 const SCENES = {
   /** Mid-run, wave 12 or later: a crowded window, a tell on screen, a stamp just landed. */
   play(view, rng) {
-    play(view, 0.9, (w) => w.wave >= 41 && w.phase === 'fight' && w.waveTime > 4, 1500, rng);
+    play(view, 0.9, (w) => w.wave >= 61 && w.phase === "fight" && w.waveTime > 4, 2400, rng);
     const busy = (w, fx) => {
       const threats = w.bolts.filter((b) => !b.friendly).length;
       const mine = w.bolts.filter((b) => b.friendly).length;

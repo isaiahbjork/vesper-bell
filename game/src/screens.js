@@ -101,7 +101,7 @@ export function drawBlessingChoice(ctx, world, time) {
     words.forEach((w, j) => ink(ctx, w, r.x + r.w / 2, r.y + lift + 112 + j * 20, 20, COLORS.ink, 'center', 800));
     ink(ctx, b.text, r.x + r.w / 2, r.y + lift + 160, 13, COLORS.dim, 'center', 700);
   });
-  ink(ctx, `blessings kept ${world.blessings.length}/${BLESSINGS.length} · press 1, 2 or 3`, ARENA.x, ARENA.y + 128, 15, COLORS.light, 'center', 700);
+  ink(ctx, `blessings kept ${new Set(world.blessings).size}/${BLESSINGS.length} · press 1, 2 or 3`, ARENA.x, ARENA.y + 128, 15, COLORS.light, 'center', 700);
 }
 
 /** S to D by how far the run got and how well it paid. */
@@ -218,7 +218,7 @@ export function drawGameOver(ctx, world, scores, rank) {
   ctx.fillStyle = COLORS.gold;
   ctx.fillRect(531, 488, 388, 35);
   ink(ctx, `MEDALS ${world.medals.length}/${MEDALS.length}`, 544, 512, 21, COLORS.ink, 'left', 800);
-  ink(ctx, `BLESSINGS ${world.blessings.length}/${BLESSINGS.length}`, 906, 512, 21, COLORS.ink, 'right', 800);
+  ink(ctx, `BLESSINGS ${new Set(world.blessings).size}/${BLESSINGS.length}`, 906, 512, 21, COLORS.ink, 'right', 800);
 
   ctx.fillStyle = COLORS.playerDeep;
   ctx.fillRect(40, 536, 880, 30);

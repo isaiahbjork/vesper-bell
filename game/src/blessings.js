@@ -25,7 +25,9 @@ export function createMods() {
 
 /** Three blessings the run does not have yet, drawn from the world's own seed. */
 export function offerBlessings(world) {
-  const pool = BLESSINGS.filter((b) => !world.blessings.includes(b.key) || b.key === 'wind');
+  // Fresh blessings first; once a run holds all twelve, any of them can stack again.
+  const fresh = BLESSINGS.filter((b) => !world.blessings.includes(b.key));
+  const pool = fresh.length >= 3 ? fresh : [...fresh, ...BLESSINGS.filter((b) => !fresh.includes(b))];
   const offer = [];
   while (offer.length < 3 && pool.length > 0) offer.push(pool.splice(Math.floor(world.rng() * pool.length), 1)[0].key);
   return offer;

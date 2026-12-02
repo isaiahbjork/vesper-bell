@@ -47,6 +47,8 @@ export function createWorld(seed, mode = 'title') {
     mods: createMods(),
     offer: null,
     medals: [],
+    /** The last few payouts with the sums behind them, for the HUD's risk ledger. */
+    ledger: [],
     /** Foes broken this run, by kind, for the bane medals. */
     broken: {},
     events: [],

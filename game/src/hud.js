@@ -98,8 +98,10 @@ function topBand(ctx, world, hi) {
 
   // Lives: the top-left corner.
   ink(ctx, 'LIVES', 14, 17, 13, COLORS.dim, 'left', 700);
-  for (let i = 0; i < Math.max(world.lives, 3); i += 1) bellIcon(ctx, 28 + i * 30, 36, 1.05, i < world.lives);
-  const after = 28 + Math.max(world.lives, 3) * 30 - 8;
+  // Up to five bell icons; past that the count says the rest.
+  const icons = Math.min(5, Math.max(world.lives, 3));
+  for (let i = 0; i < icons; i += 1) bellIcon(ctx, 28 + i * 30, 36, 1.05, i < world.lives);
+  const after = 28 + icons * 30 - 8;
   if (world.lives === 1) ink(ctx, 'LAST BELL!', after, 44, 17, COLORS.threat, 'left', 800);
   else ink(ctx, `x${world.lives}`, after, 44, 20, COLORS.ink, 'left', 800);
 
@@ -159,7 +161,7 @@ function riskCard(ctx, world) {
 
 /** What this run has kept: its blessings (one per boss) and its medals. */
 function runCard(ctx, world) {
-  card(ctx, 12, 420, 200, 104, `BLESSINGS ${world.blessings.length}/${BLESSINGS.length}`, COLORS.good);
+  card(ctx, 12, 420, 200, 104, `BLESSINGS ${new Set(world.blessings).size}/${BLESSINGS.length}`, COLORS.good);
   // Newest first, a blessing kept twice shown once with its count.
   const counts = {};
   for (const key of world.blessings) counts[key] = (counts[key] ?? 0) + 1;
@@ -258,21 +260,44 @@ function choirCard(ctx, world, time) {
     ink(ctx, 'Only returned bolts hurt it.', 758, 398, 14, COLORS.dim, 'left', 600);
     return;
   }
-  card(ctx, 748, 166, 200, 244, 'ON THE BOARD', COLORS.ink);
   const counts = {};
-  for (const foe of world.foes) if (foe.alive && !foe.boss) counts[foe.type] = (counts[foe.type] ?? 0) + 1;
-  const shown = BESTIARY.filter((type) => ROSTER[type].wave <= Math.max(1, world.wave) || counts[type]);
-  shown.forEach((type, i) => {
-    const y = 204 + i * 26;
+  let gilded = 0;
+  for (const foe of world.foes) {
+    if (!foe.alive || foe.boss) continue;
+    counts[foe.type] = (counts[foe.type] ?? 0) + 1;
+    if (foe.elite) gilded += 1;
+  }
+  card(ctx, 748, 166, 200, 116, `ON THE BOARD${gilded ? ` · ${gilded} GILDED` : ''}`, COLORS.ink);
+  // Two columns of four: every kind met so far, lit when it is on the board.
+  BESTIARY.forEach((type, i) => {
+    const x = 758 + (i % 2) * 96;
+    const y = 204 + Math.floor(i / 2) * 22;
     const n = counts[type] ?? 0;
+    const met = ROSTER[type].wave <= Math.max(1, world.wave);
     ctx.save();
-    ctx.globalAlpha = n ? 1 : 0.45;
-    ctx.translate(770, y - 5);
-    ctx.scale(0.62, 0.62);
+    ctx.globalAlpha = n ? 1 : met ? 0.45 : 0.15;
+    ctx.translate(x + 9, y - 5);
+    ctx.scale(0.5, 0.5);
     SHAPES[type](ctx, { r: ROSTER[type].r, charge: 0, spin: time, facing: 0 });
     ctx.restore();
-    ink(ctx, ROSTER[type].name, 790, y + 1, 16, n ? COLORS.ink : COLORS.dim, 'left', 700);
-    ink(ctx, n ? `x${n}` : `${ROSTER[type].points}`, 938, y + 1, 15, n ? COLORS.threat : COLORS.dim, 'right', 800);
+    ink(ctx, ROSTER[type].name, x + 22, y + 1, 14, n ? COLORS.ink : COLORS.dim, 'left', 700);
+    if (n) ink(ctx, `x${n}`, x + 92, y + 1, 14, COLORS.threat, 'right', 800);
+  });
+  ledgerCard(ctx, world);
+}
+
+/** The risk ledger: the last three payouts, each with the sum that made it. */
+function ledgerCard(ctx, world) {
+  card(ctx, 748, 290, 200, 120, 'RISK LEDGER', COLORS.goldDeep);
+  const rows = world.ledger.slice(-3).reverse();
+  if (rows.length === 0) ink(ctx, 'no payouts yet', 758, 332, 15, COLORS.dim, 'left', 700);
+  const tint = { chain: COLORS.playerDeep, gold: COLORS.goldDeep, plain: COLORS.ink };
+  rows.forEach((row, i) => {
+    const y = 330 + i * 30;
+    ink(ctx, row.label, 758, y, 16, tint[row.kind], 'left', 800);
+    ink(ctx, `+${fmt(row.got)}`, 938, y, 16, COLORS.ink, 'right', 800);
+    const math = row.math.length > 34 ? `${row.math.slice(0, 33)}…` : row.math;
+    ink(ctx, math, 758, y + 14, 12, COLORS.dim, 'left', 700);
   });
 }
 
@@ -288,7 +313,7 @@ function diedCard(ctx, world) {
   deaths.forEach((d, i) => {
     const cause = d.cause.replace(/^(a|an|the) /i, '');
     ink(ctx, `W${d.wave}`, 758, 460 + i * 21, 15, COLORS.threat, 'left', 800);
-    ink(ctx, cause.length > 26 ? `${cause.slice(0, 25)}…` : cause, 786, 460 + i * 21, 15, COLORS.ink, 'left', 600);
+    ink(ctx, cause.length > 24 ? `${cause.slice(0, 23)}…` : cause, 796, 460 + i * 21, 15, COLORS.ink, 'left', 600);
   });
 }
 

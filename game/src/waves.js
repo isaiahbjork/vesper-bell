@@ -34,7 +34,7 @@ export function waveTitle(wave) {
 
 /** The list of foes for a wave past the script: bigger and meaner each time. */
 function encoreList(world, wave) {
-  const size = Math.min(14, 6 + Math.floor((wave - SCRIPT.length) / 2));
+  const size = Math.min(16, 6 + Math.floor((wave - SCRIPT.length) / 4));
   const pool = BESTIARY.filter((type) => type !== 'warden' || wave % 2 === 0);
   return Array.from({ length: size }, () => world.rng.pick(pool));
 }

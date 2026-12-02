@@ -4,11 +4,11 @@
 const KEY = 'vesper-bell-scores-v1';
 
 const HOUSE = [
-  { name: 'ABBESS', score: 40000000, wave: 100 },
-  { name: 'SEXTON', score: 18000000, wave: 72 },
-  { name: 'NOVICE', score: 6000000, wave: 41 },
-  { name: 'CHORUS', score: 1500000, wave: 20 },
-  { name: 'PILGRIM', score: 250000, wave: 8 },
+  { name: 'ABBESS', score: 90000000, wave: 200 },
+  { name: 'SEXTON', score: 40000000, wave: 130 },
+  { name: 'NOVICE', score: 15000000, wave: 80 },
+  { name: 'CHORUS', score: 4000000, wave: 40 },
+  { name: 'PILGRIM', score: 600000, wave: 12 },
 ];
 
 export function loadScores() {

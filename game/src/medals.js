@@ -1,4 +1,4 @@
-// Forty medals, each a feat the rules make possible: a triple PERFECT, a chain of four, a
+// Sixty-six medals, each a feat the rules make possible: a triple PERFECT, a chain of four, a
 // Lancer broken mid-charge, a Mirrorkin struck from behind, every boss silenced. They are checked
 // against each step's events and stamped on the board the moment they are earned.
 
@@ -21,14 +21,14 @@ export const MEDALS = [
   { key: 'organ', name: 'ORGAN BROKEN', text: 'beat the Hollow Organ', test: (w, e) => e.some((x) => x.type === 'kill' && x.bossKey === 'organ') },
   { key: 'blessed', name: 'THRICE BLESSED', text: 'keep 3 blessings', test: (w) => w.blessings.length >= 3 },
   { key: 'million', name: 'MILLION TOLLS', text: 'score 1,000,000', test: (w) => w.scoring.score >= 1000000 },
-  { key: 'encore', name: 'ENCORE', text: 'play past wave 100', test: (w) => w.wave > 100 },
-  // One per foe kind: break 25 of them in a run.
-  ...['choirling', 'fanwing', 'rosette', 'lancer', 'mirrorkin', 'splinter', 'watcher', 'warden'].map((type) => ({
-    key: `hunt-${type}`,
-    name: `${type.toUpperCase()} BANE`,
-    text: `break 25 ${type}s`,
-    test: (w) => (w.broken[type] ?? 0) >= 25,
-  })),
+  { key: 'encore', name: 'ENCORE', text: 'play past wave 200', test: (w) => w.wave > 200 },
+  // Three per foe kind, bronze, silver and gold: break 25, 100 and 250 of them in a run.
+  ...['choirling', 'fanwing', 'rosette', 'lancer', 'mirrorkin', 'splinter', 'watcher', 'warden'].flatMap((type) => [[25, 'BRONZE'], [100, 'SILVER'], [250, 'GOLD']].map(([n, tier]) => ({
+    key: `hunt-${type}-${n}`,
+    name: `${tier} ${type.toUpperCase()} BANE`,
+    text: `break ${n} ${type}s`,
+    test: (w) => (w.broken[type] ?? 0) >= n,
+  }))),
   // One per boss: silence it without losing a bell in its wave.
   ...['cantor', 'engine', 'organ'].map((key) => ({
     key: `flawless-${key}`,
@@ -37,7 +37,7 @@ export const MEDALS = [
     test: (w, e) => e.some((x) => x.type === 'kill' && x.bossKey === key) && w.waveHits === 0,
   })),
   // The night's milestones, every tenth wave.
-  ...[10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((n) => ({ key: `wave-${n}`, name: `WAVE ${n}`, text: `reach wave ${n}`, test: (w) => w.wave >= n })),
+  ...Array.from({ length: 20 }, (_, i) => (i + 1) * 10).map((n) => ({ key: `wave-${n}`, name: `WAVE ${n}`, text: `reach wave ${n}`, test: (w) => w.wave >= n })),
 ];
 
 /** Awards every medal this step earned. Call it at the end of a step, before its events are read. */
