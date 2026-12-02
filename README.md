@@ -6,7 +6,7 @@
 
 **One rule: you have no gun. Click to ring the bell, and every bolt inside the ring flies back at your cursor.**
 
-A single-screen parry arcade game played inside a sunlit cathedral rose window. You are a small bronze bell. The Hollow Choir, glass singers in the window's panes, sing bolts at you. Ring at the last moment, with the bolt almost touching you, and it is a PERFECT: the bolt turns gold, pierces three foes and pays triple.
+A single-screen parry arcade game played inside a cathedral rose window at evening (vespers). You are a small bronze bell. The Hollow Choir, glass singers in the window's panes, sing bolts at you. Ring at the last moment, with the bolt almost touching you, and it is a PERFECT: the bolt turns gold, pierces three foes and pays triple.
 
 ![cover](screenshots/1-play.jpg)
 
@@ -31,11 +31,12 @@ The multiplier (up to x10) holds while you keep parrying and drains when you sto
 
 ## Depth
 
-- **100 waves** of escalation, then an endless Encore: bolts fly faster every wave, the mix grows, and from wave 11 foes arrive **gilded** (one more hit, a quicker song, double points).
+- **200 waves** of escalation, then an endless Encore: bolts fly faster every wave, the crowd grows, and from wave 11 foes arrive **gilded** (one more hit, a quicker song, double points), four in five of them by wave 50.
 - **8 foes, each with a tell** (Choirling, Fanwing, Rosette, Lancer, Mirrorkin, Splinter and its Shards, Watcher, Warden): 17 kinds with the gilded elites.
 - **3 bosses, every fifth wave**: The Cantor, The Rose Engine, The Hollow Organ. Each has 3 phases and 4 named attacks (the fourth unlocks in phase 2, phase 3 is enraged), and each returns stronger every 15 waves.
-- **12 blessings**: after each boss you keep 1 of 3 (wider ring, longer toll, twin return, lodestone homing, ...).
-- **40 medals**: triple PERFECTs, chains of four, a Lancer broken mid-charge, flawless bosses, wave milestones.
+- **12 blessings**: after each boss you keep 1 of 3 (wider ring, longer toll, twin return, lodestone homing, ...); once you hold all twelve they stack.
+- **66 medals**: triple PERFECTs, chains of four, a Lancer broken mid-charge, bronze/silver/gold banes for every foe, flawless bosses, a milestone every ten waves.
+- **A live risk ledger** on the HUD shows the sum behind each payout (`CHAIN x3 · Gilded Fanwing 300 × x3.5 × 3 = +3,195`).
 - **Every death has a reason**: the hit callout, the WHY YOU DIED panel and the game over all name what took the bell ("a Watcher's lance, wave 32"), and whether you had just whiffed.
 
 ## Run it
@@ -47,7 +48,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # writes the dossier
 
 The game is plain static files under `game/` (ES modules, Canvas 2D, Web Audio), with no build step, no library and no network request. Two fonts are vendored under `game/vendor/fonts/`. All art is drawn in code and all sound is synthesised at play time.
 
-Screenshots are real renders of the game's own code: `game/index.html?shot=play|bless|title|over&seed=N` plays the real rules forward with an autopilot at the controls (`game/src/shots.js`) and shows that frame.
+Screenshots are real renders of the game's own code: `game/index.html?shot=play|bless|boss|title|over&seed=N` (add `&mood=sunlit` for the noon glass) plays the real rules forward with an autopilot at the controls (`game/src/shots.js`) and shows that frame.
 
 ## License
 

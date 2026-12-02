@@ -1,0 +1,6 @@
+[
+  { "name": "1-play.jpg", "query": "?shot=play&seed=4", "what": "a real run at wave 77 of 200: a Lancer broken by a riposte, a double PERFECT, gilded elites, the risk ledger" },
+  { "name": "2-title.jpg", "query": "?shot=title&seed=1", "what": "the title card: the one rule, the choir's codex, the bosses, the counts" },
+  { "name": "3-bless.jpg", "query": "?shot=bless&seed=1", "what": "the second boss falls at wave 10: keep one of three blessings" },
+  { "name": "4-over.jpg", "query": "?shot=over&seed=3", "what": "the game over a real run reaches: final score, grade, why you died, the tally" }
+]
