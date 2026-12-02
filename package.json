@@ -1,0 +1,11 @@
+{
+  "name": "vesper-bell",
+  "private": true,
+  "type": "module",
+  "description": "Vesper Bell: a parry arcade game in a sunlit rose window. No gun; click to ring the bell and every bolt inside the ring flies back at your cursor.",
+  "scripts": {
+    "serve": "node serve.ts",
+    "dossier": "mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts"
+  },
+  "license": "MIT"
+}
